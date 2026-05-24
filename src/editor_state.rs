@@ -1,4 +1,8 @@
+use serde::{Deserialize, Serialize};
+
 use crate::{camera::Camera, graphics::RenderSettings};
+
+const SETTINGS_PATH: &str = "editor_settings.json";
 
 #[derive(Debug)]
 pub struct EditorState {
@@ -7,16 +11,16 @@ pub struct EditorState {
     pub viewport_extent: yakui::Vec2,
     pub track_common_spec: TrackCommonSpec,
     pub camera: Camera,
+    pub tracks: Vec<TrackSpec>,
     pub sun_azimuth_degrees: f32,
     pub sun_elevation_degrees: f32,
     pub render_settings: RenderSettings,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrackCommonSpec {
     pub track_width: f32,
     pub track_height: f32,
-    pub groove_width: f32,
     pub groove_depth: f32,
     pub groove_center_x: f32,
     pub track_edge_rounding: f32,
@@ -29,7 +33,6 @@ impl Default for TrackCommonSpec {
         Self {
             track_width: 50.0,
             track_height: 20.0,
-            groove_width: 6.0,
             groove_depth: 6.0,
             groove_center_x: 12.0,
             track_edge_rounding: 4.0,
@@ -39,23 +42,15 @@ impl Default for TrackCommonSpec {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum TrackSpec {
+    Straight(StraightTrackSpec),
+    Curved(CurvedTrackSpec),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StraightTrackSpec {
     pub track_length: f32,
-}
-impl StraightTrackSpec {
-    pub fn from_params(
-        params: &std::collections::BTreeMap<String, serde_json::Value>,
-    ) -> StraightTrackSpec {
-        Self {
-            track_length: params
-                .get("track_length")
-                .cloned()
-                .unwrap_or_else(|| serde_json::Value::Null)
-                .as_f64()
-                .unwrap_or_default() as f32,
-        }
-    }
 }
 
 impl Default for StraightTrackSpec {
@@ -66,7 +61,7 @@ impl Default for StraightTrackSpec {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CurvedTrackSpec {
     pub track_length: f32,
     pub curve_degrees: f32,
@@ -83,6 +78,20 @@ impl Default for CurvedTrackSpec {
     }
 }
 
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct PersistedEditorState {
+    #[serde(default)]
+    track_common_spec: TrackCommonSpec,
+    #[serde(default)]
+    sun_azimuth_degrees: f32,
+    #[serde(default)]
+    sun_elevation_degrees: f32,
+    #[serde(default)]
+    render_settings: RenderSettings,
+    #[serde(default)]
+    tracks: Vec<TrackSpec>,
+}
+
 impl Default for EditorState {
     fn default() -> Self {
         Self {
@@ -94,6 +103,47 @@ impl Default for EditorState {
             sun_azimuth_degrees: 0.,   // TODO
             sun_elevation_degrees: 0., // TODO
             render_settings: Default::default(),
+            tracks: Vec::new(),
         }
+    }
+}
+
+impl EditorState {
+    pub fn load() -> Self {
+        let mut editor_state = Self::default();
+
+        match std::fs::read_to_string(SETTINGS_PATH) {
+            Ok(contents) => match serde_json::from_str::<PersistedEditorState>(&contents) {
+                Ok(saved) => {
+                    editor_state.track_common_spec = saved.track_common_spec;
+                    editor_state.sun_azimuth_degrees = saved.sun_azimuth_degrees;
+                    editor_state.sun_elevation_degrees = saved.sun_elevation_degrees;
+                    editor_state.render_settings = saved.render_settings;
+                    editor_state.tracks = saved.tracks;
+                }
+                Err(error) => {
+                    log::warn!("Failed to parse {SETTINGS_PATH}: {error}");
+                }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                log::warn!("Failed to read {SETTINGS_PATH}: {error}");
+            }
+        }
+
+        editor_state
+    }
+
+    pub fn save(&self) -> std::io::Result<()> {
+        let persisted = PersistedEditorState {
+            track_common_spec: self.track_common_spec.clone(),
+            sun_azimuth_degrees: self.sun_azimuth_degrees,
+            sun_elevation_degrees: self.sun_elevation_degrees,
+            render_settings: self.render_settings.clone(),
+            tracks: self.tracks.clone(),
+        };
+
+        let contents = serde_json::to_string_pretty(&persisted).map_err(std::io::Error::other)?;
+        std::fs::write(SETTINGS_PATH, contents)
     }
 }

@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use lazy_vulkan::{Context, vk};
 
 pub struct Descriptors {

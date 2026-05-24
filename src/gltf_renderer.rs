@@ -1,7 +1,7 @@
 use crate::graphics::{RenderState, RenderStateFamily};
 use bytemuck::{Pod, Zeroable};
 use glam;
-use lazy_vulkan::{Image, Pipeline, PipelineOptions, Renderer, SubRenderer, ash::vk};
+use lazy_vulkan::{Pipeline, PipelineOptions, Renderer, SubRenderer, ash::vk};
 
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -18,30 +18,20 @@ unsafe impl Zeroable for GLTFRegisters {}
 
 pub struct GLTFRenderer {
     pipeline: Pipeline,
-    wood_image: Image,
 }
 
 impl GLTFRenderer {
     pub fn new(renderer: &mut Renderer<RenderStateFamily>) -> GLTFRenderer {
         let pipeline = renderer.create_pipeline_with_options::<GLTFRegisters>(
-            &std::fs::read("src/track_editor/shaders/gltf.vert.spv").unwrap(),
-            &std::fs::read("src/track_editor/shaders/gltf.frag.spv").unwrap(),
+            &std::fs::read("shaders/gltf.vert.spv").unwrap(),
+            &std::fs::read("shaders/gltf.frag.spv").unwrap(),
             PipelineOptions {
                 cull_mode: vk::CullModeFlags::BACK,
                 ..Default::default()
             },
         );
 
-        let wood_image = renderer.create_sampled_image_from_png(
-            "Wood Texture",
-            "assets/wood_textures/Poliigon_WoodVeneerOak_7760_BaseColor.png",
-            vk::Format::R8G8B8A8_SRGB,
-        );
-
-        GLTFRenderer {
-            pipeline,
-            wood_image,
-        }
+        GLTFRenderer { pipeline }
     }
 
     fn draw_asset(
@@ -60,7 +50,7 @@ impl GLTFRenderer {
             sun_to_world,
             vertex_buffer: vertex_buffer.device_address,
             position_in_world: transform.translation.into(),
-            first_texture_id: self.wood_image.id,
+            first_texture_id: 0,
         };
 
         let device = &context.device;

@@ -8,8 +8,8 @@ pub struct CompositorRenderer {
 impl CompositorRenderer {
     pub fn new(renderer: &mut lazy_vulkan::Renderer<RenderStateFamily>) -> Self {
         let pipeline = renderer.create_pipeline_with_options::<CompositorParams>(
-            &std::fs::read("src/track_editor/shaders/fullscreen.vert.spv").unwrap(),
-            &std::fs::read("src/track_editor/shaders/compositor.frag.spv").unwrap(),
+            &std::fs::read("shaders/fullscreen.vert.spv").unwrap(),
+            &std::fs::read("shaders/compositor.frag.spv").unwrap(),
             PipelineOptions {
                 depth_write: false,
                 ..Default::default()

@@ -4,6 +4,7 @@ use lazy_vulkan::{
     BufferAllocation, IntoExtent, LazyVulkan, RenderAttachmentInfo, RenderPass, RenderStage,
     Renderer, StateFamily, vk,
 };
+use serde::{Deserialize, Serialize};
 use yakui::Yakui;
 use yakui_vulkan::{VulkanTexture, YakuiVulkan};
 use yakui_winit::YakuiWinit;
@@ -11,7 +12,7 @@ use yakui_winit::YakuiWinit;
 use crate::{
     camera::Camera,
     compositor_renderer::CompositorRenderer,
-    editor_state::{EditorState, TrackCommonSpec},
+    editor_state::{EditorState, TrackCommonSpec, TrackSpec},
     gltf_renderer::GLTFRenderer,
     grid_renderer::GridRenderer,
     gui::{self, SIDEBAR_WIDTH},
@@ -249,6 +250,7 @@ impl Graphics {
                 editor_state.sun_elevation_degrees.to_radians(),
             ),
             render_settings: &editor_state.render_settings,
+            tracks: &editor_state.tracks,
         };
 
         self.lazy_vulkan.draw_render_plan(
@@ -257,15 +259,6 @@ impl Graphics {
                 target_to_composite: "Editor Window".into(),
                 compositor_subrenderer: "Compositor Renderer".into(),
                 passes: vec![
-                    // Editor viewport
-                    RenderPass {
-                        name: "Render SDFs to Viewport".into(),
-                        subrenderer: "SDF Renderer".into(),
-                        stage: RenderStage::Opaque,
-                        colour_attachment: Some("Editor Viewport".into()),
-                        depth_attachment: Some("Editor Viewport Depth Buffer".into()),
-                        sample_attachments: vec![],
-                    },
                     // Editor gridlines
                     RenderPass {
                         name: "Render grid to Viewport".into(),
@@ -308,6 +301,7 @@ pub struct RenderState<'a> {
     pub camera: &'a Camera,
     pub sun_to_world: glam::Vec3,
     pub render_settings: &'a RenderSettings,
+    pub tracks: &'a [TrackSpec],
 }
 
 pub fn sun_direction_from_angles(azimuth_radians: f32, elevation_radians: f32) -> glam::Vec3 {
@@ -321,7 +315,7 @@ pub fn sun_direction_from_angles(azimuth_radians: f32, elevation_radians: f32) -
     .normalize()
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RenderSettings {
     pub render_grid: bool,
     pub debug_mode: u32,
@@ -338,7 +332,7 @@ impl Default for RenderSettings {
     }
 }
 
-#[derive(Debug, Default, Copy, Clone)]
+#[derive(Debug, Default, Copy, Clone, Serialize, Deserialize)]
 pub struct LightingParams {
     pub sun_intensity: f32,
 }

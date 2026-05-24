@@ -29,7 +29,7 @@ pub fn build_shaders() {
 
     fn compile_shader(file_name: &str, modules: &[(&str, &str)], session: &shader_slang::Session) {
         let module = session
-            .load_module(&format!("src/track_editor/shaders/{file_name}.slang"))
+            .load_module(&format!("shaders/{file_name}.slang"))
             .unwrap();
 
         for (entry_point_name, output_file_name) in modules {
@@ -43,7 +43,7 @@ pub fn build_shaders() {
 
             let shader_bytecode = linked_program.entry_point_code(0, 0).unwrap();
             std::fs::write(
-                format!("src/track_editor/shaders/{output_file_name}.spv"),
+                format!("shaders/{output_file_name}.spv"),
                 shader_bytecode.as_slice(),
             )
             .unwrap();
@@ -58,14 +58,6 @@ pub fn build_shaders() {
     compile_shader(
         "grid",
         &[("vertexMain", "grid.vert"), ("fragmentMain", "grid.frag")],
-        &session,
-    );
-    compile_shader(
-        "sdf_shape",
-        &[
-            ("vertexMain", "sdf_shape.vert"),
-            ("fragmentMain", "sdf_shape.frag"),
-        ],
         &session,
     );
     compile_shader("fullscreen", &[("vs_main", "fullscreen.vert")], &session);

@@ -20,8 +20,8 @@ pub struct GridRenderer {
 impl GridRenderer {
     pub fn new(renderer: &mut Renderer<RenderStateFamily>) -> GridRenderer {
         let pipeline = renderer.create_pipeline_with_options::<GridRegisters>(
-            &std::fs::read("src/track_editor/shaders/grid.vert.spv").unwrap(),
-            &std::fs::read("src/track_editor/shaders/grid.frag.spv").unwrap(),
+            &std::fs::read("shaders/grid.vert.spv").unwrap(),
+            &std::fs::read("shaders/grid.frag.spv").unwrap(),
             PipelineOptions {
                 cull_mode: vk::CullModeFlags::NONE,
                 depth_write: false,
