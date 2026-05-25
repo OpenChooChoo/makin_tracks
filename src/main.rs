@@ -1,6 +1,5 @@
-mod camera;
-// mod debug_line_renderer;
 mod build_shaders;
+mod camera;
 mod compositor_renderer;
 mod descriptors;
 mod editor_state;
@@ -10,6 +9,7 @@ mod graphics;
 mod grid_renderer;
 mod gui;
 pub mod input;
+mod track_renderer;
 mod yakui_renderer;
 use std::time::Duration;
 use winit::window::WindowAttributes;

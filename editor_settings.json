@@ -1,0 +1,92 @@
+{
+  "track_common_spec": {
+    "track_gauge": 1435.0,
+    "rail_width": 70.0,
+    "rail_height": 170.0,
+    "sleeper_length": 2600.0,
+    "sleeper_width": 250.0,
+    "sleeper_height": 50.0,
+    "sleeper_spacing": 507.14288
+  },
+  "sun_azimuth_degrees": 48.571438,
+  "sun_elevation_degrees": 0.0,
+  "render_settings": {
+    "render_grid": false,
+    "debug_mode": 0,
+    "lighting_params": {
+      "sun_intensity": 0.0
+    }
+  },
+  "tracks": [
+    {
+      "name": "Metro Tunnel Up",
+      "control_points": [
+        {
+          "lng": 144.9409,
+          "lat": -37.8032
+        },
+        {
+          "lng": 144.9517,
+          "lat": -37.7987
+        },
+        {
+          "lng": 144.9583,
+          "lat": -37.7985
+        },
+        {
+          "lng": 144.9634,
+          "lat": -37.8075
+        },
+        {
+          "lng": 144.9671,
+          "lat": -37.8149
+        },
+        {
+          "lng": 144.9701,
+          "lat": -37.8227
+        },
+        {
+          "lng": 144.9707,
+          "lat": -37.8306
+        }
+      ],
+      "segments_per_curve": 128,
+      "lateral_offset_meters": -1.75
+    },
+    {
+      "name": "Metro Tunnel Down",
+      "control_points": [
+        {
+          "lng": 144.9409,
+          "lat": -37.8032
+        },
+        {
+          "lng": 144.9517,
+          "lat": -37.7987
+        },
+        {
+          "lng": 144.9583,
+          "lat": -37.7985
+        },
+        {
+          "lng": 144.9634,
+          "lat": -37.8075
+        },
+        {
+          "lng": 144.9671,
+          "lat": -37.8149
+        },
+        {
+          "lng": 144.9701,
+          "lat": -37.8227
+        },
+        {
+          "lng": 144.9707,
+          "lat": -37.8306
+        }
+      ],
+      "segments_per_curve": 128,
+      "lateral_offset_meters": 1.75
+    }
+  ]
+}

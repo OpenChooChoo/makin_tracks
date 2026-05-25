@@ -1,6 +1,6 @@
 use yakui::{
     use_state,
-    widgets::{ColoredBox, List, Pad, Scrollable, Slider, Text, TextBox},
+    widgets::{Button, ColoredBox, List, Pad, Scrollable, Slider, Text, TextBox},
     Color, CrossAxisAlignment, MainAxisAlignment, MainAxisSize,
 };
 
@@ -50,6 +50,7 @@ fn left_sidebar(editor_state: &mut EditorState) {
                     .show(|| {
                         scene_settings(editor_state);
                         track_spec(editor_state);
+                        track_routes(editor_state);
                     });
             });
         });
@@ -135,34 +136,16 @@ fn track_spec(editor_state: &mut EditorState) {
                 .item_spacing(8.0)
                 .show(|| {
                     f32_edit(F32EditProps::new(
-                        &mut editor_state.track_common_spec.track_width,
-                        "Track Width (mm)",
-                        1.0,
-                        100.0,
+                        &mut editor_state.track_common_spec.track_gauge,
+                        "Gauge (mm)",
+                        600.0,
+                        1800.0,
                     ));
                     f32_edit(F32EditProps::new(
-                        &mut editor_state.track_common_spec.track_height,
-                        "Track Height (mm)",
-                        1.0,
-                        100.0,
-                    ));
-                });
-            List::row()
-                .main_axis_alignment(MainAxisAlignment::SpaceBetween)
-                .main_axis_size(MainAxisSize::Max)
-                .item_spacing(8.0)
-                .show(|| {
-                    f32_edit(F32EditProps::new(
-                        &mut editor_state.track_common_spec.groove_center_x,
-                        "Groove Center X (mm)",
-                        1.0,
-                        100.0,
-                    ));
-                    f32_edit(F32EditProps::new(
-                        &mut editor_state.track_common_spec.groove_depth,
-                        "Groove Depth (mm)",
-                        1.0,
-                        100.0,
+                        &mut editor_state.track_common_spec.rail_width,
+                        "Rail Width (mm)",
+                        20.0,
+                        200.0,
                     ));
                 });
             List::row()
@@ -171,16 +154,16 @@ fn track_spec(editor_state: &mut EditorState) {
                 .item_spacing(8.0)
                 .show(|| {
                     f32_edit(F32EditProps::new(
-                        &mut editor_state.track_common_spec.track_edge_rounding,
-                        "Track Edge Rounding (mm)",
-                        1.0,
-                        10.0,
+                        &mut editor_state.track_common_spec.rail_height,
+                        "Rail Height (mm)",
+                        50.0,
+                        250.0,
                     ));
                     f32_edit(F32EditProps::new(
-                        &mut editor_state.track_common_spec.groove_edge_rounding,
-                        "Groove Edge Rounding (mm)",
-                        1.0,
-                        10.0,
+                        &mut editor_state.track_common_spec.sleeper_length,
+                        "Sleeper Length (mm)",
+                        1200.0,
+                        4000.0,
                     ));
                 });
             List::row()
@@ -189,14 +172,114 @@ fn track_spec(editor_state: &mut EditorState) {
                 .item_spacing(8.0)
                 .show(|| {
                     f32_edit(F32EditProps::new(
-                        &mut editor_state.track_common_spec.groove_top_overlap,
-                        "Groove Top Overlap (mm)",
-                        1.0,
+                        &mut editor_state.track_common_spec.sleeper_width,
+                        "Sleeper Width (mm)",
                         100.0,
+                        500.0,
+                    ));
+                    f32_edit(F32EditProps::new(
+                        &mut editor_state.track_common_spec.sleeper_height,
+                        "Sleeper Height (mm)",
+                        50.0,
+                        400.0,
+                    ));
+                });
+            List::row()
+                .main_axis_alignment(MainAxisAlignment::SpaceBetween)
+                .main_axis_size(MainAxisSize::Max)
+                .item_spacing(8.0)
+                .show(|| {
+                    f32_edit(F32EditProps::new(
+                        &mut editor_state.track_common_spec.sleeper_spacing,
+                        "Sleeper Spacing (mm)",
+                        300.0,
+                        1200.0,
                     ));
                 });
         });
     });
+}
+
+fn track_routes(editor_state: &mut EditorState) {
+    sidebar_header("Track Routes");
+    Pad::all(SIDEBAR_PADDING).show(|| {
+        List::column().item_spacing(8.0).show(|| {
+            for track in &mut editor_state.tracks {
+                Text::new(14.0, track.name.clone()).show();
+                Text::new(
+                    11.0,
+                    format!("{} control points", track.control_points.len()),
+                )
+                .show();
+
+                List::row()
+                    .main_axis_alignment(MainAxisAlignment::SpaceBetween)
+                    .main_axis_size(MainAxisSize::Max)
+                    .item_spacing(8.0)
+                    .show(|| {
+                        f32_edit(F32EditProps::new(
+                            &mut track.lateral_offset_meters,
+                            "Offset (m)",
+                            -10.0,
+                            10.0,
+                        ));
+                        u32_edit(&mut track.segments_per_curve, "Segments", 1, 128);
+                    });
+
+                for (index, point) in track.control_points.iter_mut().enumerate() {
+                    Text::new(11.0, format!("Point {index}")).show();
+                    List::row()
+                        .main_axis_alignment(MainAxisAlignment::SpaceBetween)
+                        .main_axis_size(MainAxisSize::Max)
+                        .item_spacing(8.0)
+                        .show(|| {
+                            f32_edit(F32EditProps::new(&mut point.lng, "Lng", -180.0, 180.0));
+                            f32_edit(F32EditProps::new(&mut point.lat, "Lat", -90.0, 90.0));
+                        });
+                }
+
+                List::row().item_spacing(8.0).show(|| {
+                    button("Add Point", || {
+                        let point = track.control_points.last().copied().unwrap_or_default();
+                        track.control_points.push(point);
+                        set_dirty();
+                    });
+
+                    button("Remove Last", || {
+                        if track.control_points.len() > 2 {
+                            track.control_points.pop();
+                            set_dirty();
+                        }
+                    });
+                });
+            }
+        });
+    });
+}
+
+fn u32_edit(value: &mut u32, label: impl Into<String>, min: u32, max: u32) {
+    List::column().item_spacing(4.0).show(|| {
+        let label = Text::new(12.0, label.into());
+        label.show();
+
+        let display = Text::new(12.0, value.to_string());
+        display.show();
+
+        Slider::new(*value as _, min as _, max as _)
+            .show()
+            .value
+            .map(|new_value| {
+                *value = (new_value as u32).clamp(min, max);
+                set_dirty();
+            });
+    });
+}
+
+fn button(arg: impl Into<String>, mut on_click: impl FnMut()) {
+    let button = Button::styled(arg.into());
+    if button.show().clicked {
+        on_click();
+    }
 }
 
 fn sidebar_header(text: impl Into<String>) {

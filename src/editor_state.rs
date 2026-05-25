@@ -19,63 +19,143 @@ pub struct EditorState {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrackCommonSpec {
-    pub track_width: f32,
-    pub track_height: f32,
-    pub groove_depth: f32,
-    pub groove_center_x: f32,
-    pub track_edge_rounding: f32,
-    pub groove_top_overlap: f32,
-    pub groove_edge_rounding: f32,
+    #[serde(default = "default_track_gauge")]
+    pub track_gauge: f32,
+    #[serde(default = "default_rail_width")]
+    pub rail_width: f32,
+    #[serde(default = "default_rail_height")]
+    pub rail_height: f32,
+    #[serde(default = "default_sleeper_length")]
+    pub sleeper_length: f32,
+    #[serde(default = "default_sleeper_width")]
+    pub sleeper_width: f32,
+    #[serde(default = "default_sleeper_height")]
+    pub sleeper_height: f32,
+    #[serde(default = "default_sleeper_spacing")]
+    pub sleeper_spacing: f32,
 }
 
 impl Default for TrackCommonSpec {
     fn default() -> Self {
         Self {
-            track_width: 50.0,
-            track_height: 20.0,
-            groove_depth: 6.0,
-            groove_center_x: 12.0,
-            track_edge_rounding: 4.0,
-            groove_top_overlap: 8.0,
-            groove_edge_rounding: 1.5,
+            track_gauge: default_track_gauge(),
+            rail_width: default_rail_width(),
+            rail_height: default_rail_height(),
+            sleeper_length: default_sleeper_length(),
+            sleeper_width: default_sleeper_width(),
+            sleeper_height: default_sleeper_height(),
+            sleeper_spacing: default_sleeper_spacing(),
         }
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum TrackSpec {
-    Straight(StraightTrackSpec),
-    Curved(CurvedTrackSpec),
+fn default_track_gauge() -> f32 {
+    1435.0
+}
+
+fn default_rail_width() -> f32 {
+    70.0
+}
+
+fn default_rail_height() -> f32 {
+    170.0
+}
+
+fn default_sleeper_length() -> f32 {
+    2600.0
+}
+
+fn default_sleeper_width() -> f32 {
+    250.0
+}
+
+fn default_sleeper_height() -> f32 {
+    150.0
+}
+
+fn default_sleeper_spacing() -> f32 {
+    650.0
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StraightTrackSpec {
-    pub track_length: f32,
+pub struct TrackSpec {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub control_points: Vec<LngLat>,
+    #[serde(default = "default_segments_per_curve")]
+    pub segments_per_curve: u32,
+    #[serde(default)]
+    pub lateral_offset_meters: f32,
 }
 
-impl Default for StraightTrackSpec {
+impl Default for TrackSpec {
     fn default() -> Self {
-        Self {
-            track_length: 200.0,
-        }
+        metro_tunnel_track("Metro Tunnel", 0.0)
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CurvedTrackSpec {
-    pub track_length: f32,
-    pub curve_degrees: f32,
-    pub collider_spacing: f32,
+#[derive(Debug, Default, Copy, Clone, Serialize, Deserialize)]
+pub struct LngLat {
+    pub lng: f32,
+    pub lat: f32,
 }
 
-impl Default for CurvedTrackSpec {
-    fn default() -> Self {
-        Self {
-            track_length: 10.0,
-            curve_degrees: 45.0,
-            collider_spacing: 1.0,
-        }
+pub fn metro_tunnel_track(name: impl Into<String>, lateral_offset_meters: f32) -> TrackSpec {
+    TrackSpec {
+        name: name.into(),
+        segments_per_curve: 24,
+        lateral_offset_meters,
+        control_points: vec![
+            LngLat {
+                lng: 144.9409,
+                lat: -37.8032,
+            },
+            LngLat {
+                lng: 144.9517,
+                lat: -37.7987,
+            },
+            LngLat {
+                lng: 144.9583,
+                lat: -37.7985,
+            },
+            LngLat {
+                lng: 144.9634,
+                lat: -37.8075,
+            },
+            LngLat {
+                lng: 144.9671,
+                lat: -37.8149,
+            },
+            LngLat {
+                lng: 144.9701,
+                lat: -37.8227,
+            },
+            LngLat {
+                lng: 144.9707,
+                lat: -37.8306,
+            },
+        ],
     }
+}
+
+fn default_tracks() -> Vec<TrackSpec> {
+    vec![
+        metro_tunnel_track("Metro Tunnel Up", -1.75),
+        metro_tunnel_track("Metro Tunnel Down", 1.75),
+    ]
+}
+
+fn default_tracks_if_needed(tracks: Vec<TrackSpec>) -> Vec<TrackSpec> {
+    if tracks.len() < 2 {
+        default_tracks()
+    } else {
+        tracks
+    }
+}
+
+fn default_segments_per_curve() -> u32 {
+    24
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -88,7 +168,7 @@ struct PersistedEditorState {
     sun_elevation_degrees: f32,
     #[serde(default)]
     render_settings: RenderSettings,
-    #[serde(default)]
+    #[serde(default = "default_tracks")]
     tracks: Vec<TrackSpec>,
 }
 
@@ -103,7 +183,7 @@ impl Default for EditorState {
             sun_azimuth_degrees: 0.,   // TODO
             sun_elevation_degrees: 0., // TODO
             render_settings: Default::default(),
-            tracks: Vec::new(),
+            tracks: default_tracks(),
         }
     }
 }
@@ -119,7 +199,7 @@ impl EditorState {
                     editor_state.sun_azimuth_degrees = saved.sun_azimuth_degrees;
                     editor_state.sun_elevation_degrees = saved.sun_elevation_degrees;
                     editor_state.render_settings = saved.render_settings;
-                    editor_state.tracks = saved.tracks;
+                    editor_state.tracks = default_tracks_if_needed(saved.tracks);
                 }
                 Err(error) => {
                     log::warn!("Failed to parse {SETTINGS_PATH}: {error}");

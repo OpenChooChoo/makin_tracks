@@ -60,6 +60,11 @@ pub fn build_shaders() {
         &[("vertexMain", "grid.vert"), ("fragmentMain", "grid.frag")],
         &session,
     );
+    compile_shader(
+        "track",
+        &[("vs_main", "track.vert"), ("fs_main", "track.frag")],
+        &session,
+    );
     compile_shader("fullscreen", &[("vs_main", "fullscreen.vert")], &session);
     compile_shader("compositor", &[("fs_main", "compositor.frag")], &session);
 }

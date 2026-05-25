@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use lazy_vulkan::{
-    BufferAllocation, IntoExtent, LazyVulkan, RenderAttachmentInfo, RenderPass, RenderStage,
-    Renderer, StateFamily, vk,
+    vk, BufferAllocation, IntoExtent, LazyVulkan, RenderAttachmentInfo, RenderPass, RenderStage,
+    Renderer, StateFamily,
 };
 use serde::{Deserialize, Serialize};
 use yakui::Yakui;
@@ -16,7 +16,8 @@ use crate::{
     gltf_renderer::GLTFRenderer,
     grid_renderer::GridRenderer,
     gui::{self, SIDEBAR_WIDTH},
-    yakui_renderer::{YakuiRenderer, ctx},
+    track_renderer::TrackRenderer,
+    yakui_renderer::{ctx, YakuiRenderer},
 };
 
 const SHADOW_MAP_RESOLUTION: vk::Extent2D = vk::Extent2D {
@@ -150,11 +151,11 @@ impl Graphics {
         let gltf_renderer = GLTFRenderer::new(&mut lazy_vulkan.renderer);
         lazy_vulkan.add_sub_renderer(Box::new(gltf_renderer));
 
-        // let track_renderer = SDFRenderer::new(&mut lazy_vulkan.renderer);
-        // lazy_vulkan.add_sub_renderer(Box::new(track_renderer));
-
         let grid_renderer = GridRenderer::new(&mut lazy_vulkan.renderer);
         lazy_vulkan.add_sub_renderer(Box::new(grid_renderer));
+
+        let track_renderer = TrackRenderer::new(&mut lazy_vulkan.renderer);
+        lazy_vulkan.add_sub_renderer(Box::new(track_renderer));
 
         let compositor_renderer = CompositorRenderer::new(&mut lazy_vulkan.renderer);
         lazy_vulkan.add_sub_renderer(Box::new(compositor_renderer));
@@ -239,10 +240,6 @@ impl Graphics {
             yakui_vulkan: self.yakui_vulkan.clone(),
             image_to_composite: editor_window_texture_id,
             shared_graphics_resources: self.shared_graphics_resources.clone(),
-            viewport_extent: vk::Extent2D {
-                width: editor_state.viewport_extent.x as u32,
-                height: editor_state.viewport_extent.y as u32,
-            }, // TODO: scale,
             track_common_spec: &editor_state.track_common_spec,
             camera: &editor_state.camera,
             sun_to_world: sun_direction_from_angles(
@@ -263,6 +260,14 @@ impl Graphics {
                     RenderPass {
                         name: "Render grid to Viewport".into(),
                         subrenderer: "Grid Renderer".into(),
+                        stage: RenderStage::Opaque,
+                        colour_attachment: Some("Editor Viewport".into()),
+                        depth_attachment: Some("Editor Viewport Depth Buffer".into()),
+                        sample_attachments: vec![],
+                    },
+                    RenderPass {
+                        name: "Render tracks to Viewport".into(),
+                        subrenderer: "Track Renderer".into(),
                         stage: RenderStage::Opaque,
                         colour_attachment: Some("Editor Viewport".into()),
                         depth_attachment: Some("Editor Viewport Depth Buffer".into()),
@@ -296,7 +301,6 @@ pub struct RenderState<'a> {
     pub yakui_vulkan: Rc<RefCell<YakuiVulkan>>,
     pub image_to_composite: u32,
     pub shared_graphics_resources: Rc<RefCell<SharedGraphicsResources>>,
-    pub viewport_extent: vk::Extent2D,
     pub track_common_spec: &'a TrackCommonSpec,
     pub camera: &'a Camera,
     pub sun_to_world: glam::Vec3,
